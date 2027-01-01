@@ -1,0 +1,7 @@
+/* A ordem das camadas precisa vir antes do Tailwind: utilitários vencem o antd. */
+@layer theme, base, antd, components, utilities;
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+}
