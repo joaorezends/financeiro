@@ -22,10 +22,13 @@ export const formatAmount = (amount: string) =>
   currency.format(amount as Intl.StringNumericLiteral);
 
 /** Mensagem de erro do valor digitado, ou null se ele for aceito. */
-export function describeAmountError(text: string): string | null {
+export function describeAmountError(
+  text: string,
+  { allowZero = false }: { allowZero?: boolean } = {},
+): string | null {
   const amount = parseAmount(text);
   if (amount === null) return "Informe um valor como 1.234,56";
-  if (amount === "0.00") return "O valor deve ser maior que zero";
+  if (amount === "0.00" && !allowZero) return "O valor deve ser maior que zero";
   if (amount.length > MAX_INTEGER_DIGITS + ".00".length) return "O valor máximo é R$ 9.999.999.999,99";
   return null;
 }

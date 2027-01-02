@@ -15,4 +15,5 @@ paths:
 - `src/proxy.ts` bloqueia, renova a sessão e aplica o limite de requisições. Não libere rota nele sem o usuário pedir.
 - Testes ficam ao lado do arquivo (`*.test.ts`) e usam `createTestDb()` de `src/test/db.ts`, que aplica as migrations reais.
 - Regra de negócio fica em `src/lib/`, recebendo `db`; a Server Action só autoriza, valida, chama e traduz o erro. No cliente, trate falhas da chamada com `describeActionError()`.
+- Cadastro com histórico chama `recordChange()`, de `src/lib/change-log.ts`, na mesma transação da alteração e com a linha lida por `for update`. Campo novo nesse cadastro entra em `TRACKED_FIELDS`, sem migration. Cadastro novo entra também no enum `change_log_entity`, com migration, e é exibido com `listChanges()` e `src/components/change-history.tsx`.
 - Código usado por mais de uma rota fica em pasta privada de `src/app/`, como `_lancamentos/`, que tem o formulário e as Server Actions de gastos e ganhos.

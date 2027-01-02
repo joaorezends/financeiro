@@ -13,6 +13,8 @@ export default defineConfig({
   },
   test: {
     include: ["src/**/*.test.ts"],
+    // Abrir o PGlite com as migrations passa de 10 s com a máquina ocupada.
+    hookTimeout: 30_000,
     env: { JWT_SECRET: "segredo-usado-somente-nos-testes-0123456789" },
   },
 });

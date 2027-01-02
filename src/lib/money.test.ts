@@ -27,3 +27,9 @@ test("exibe em reais", () => {
   expect(format("3.50")).toBe("R$ 3,50");
   expect(format("9999999999.99")).toBe("R$ 9.999.999.999,99");
 });
+
+test("aceita zero somente quando permitido", () => {
+  expect(describeAmountError("0,00")).toBe("O valor deve ser maior que zero");
+  expect(describeAmountError("0,00", { allowZero: true })).toBeNull();
+  expect(describeAmountError("-1", { allowZero: true })).not.toBeNull();
+});

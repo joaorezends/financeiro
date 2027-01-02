@@ -4,11 +4,13 @@ import {
   check,
   date,
   index,
+  jsonb,
   numeric,
   pgEnum,
   pgTable,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
@@ -122,5 +124,63 @@ export const transactions = pgTable(
     ),
     index("transactions_category_id_idx").on(t.categoryId),
     index("transactions_occurred_on_idx").on(t.occurredOn),
+  ],
+);
+
+/**
+ * Orçamento mensal de uma categoria. `month` é o dia 1 do mês.
+ * Um trigger recusa trocar a categoria ou o mês (ver migrations).
+ */
+export const budgets = pgTable(
+  "budgets",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    categoryId: uuid("category_id")
+      .notNull()
+      .references(() => categories.id, { onDelete: "restrict" }),
+    month: date("month", { mode: "string" }).notNull(),
+    amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
+    createdAt: timestamptz("created_at").notNull().defaultNow(),
+    updatedAt: timestamptz("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    unique("budgets_category_id_month_unique").on(t.categoryId, t.month),
+    check(
+      "budgets_month_valid",
+      sql`extract(day from ${t.month}) = 1 and ${t.month} between '1900-01-01' and '2100-12-31'`,
+    ),
+    check("budgets_amount_valid", sql`${t.amount} >= 0`),
+    index("budgets_month_idx").on(t.month),
+  ],
+);
+
+export const changeLogEntity = pgEnum("change_log_entity", ["budget"]);
+export const changeLogAction = pgEnum("change_log_action", ["create", "update"]);
+
+/** Campos alterados, pelo nome da propriedade. Valores em texto, para não perder precisão. */
+export type Changes = Record<string, { from: string | null; to: string | null }>;
+
+/**
+ * Histórico de alterações de qualquer cadastro; grave com `recordChange()`.
+ * Imutável: triggers recusam UPDATE, DELETE e TRUNCATE (ver migrations).
+ */
+export const changeLogs = pgTable(
+  "change_logs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    entityType: changeLogEntity("entity_type").notNull(),
+    // Sem chave estrangeira: aponta para a tabela indicada por `entity_type`.
+    entityId: uuid("entity_id").notNull(),
+    action: changeLogAction("action").notNull(),
+    changes: jsonb("changes").$type<Changes>().notNull(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    // now() é o início da transação e erraria a ordem de quem esperou um bloqueio.
+    createdAt: timestamptz("created_at").notNull().default(sql`clock_timestamp()`),
+  },
+  (t) => [
+    check("change_logs_changes_valid", sql`jsonb_typeof(${t.changes}) = 'object' and ${t.changes} <> '{}'`),
+    index("change_logs_entity_idx").on(t.entityType, t.entityId, t.createdAt),
   ],
 );

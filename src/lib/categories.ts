@@ -117,6 +117,9 @@ export async function deleteCategory(db: Db, id: string): Promise<void> {
     if (isForeignKeyViolation(error, "transactions_category_id_categories_id_fk")) {
       throw new CategoryError("Esta categoria tem lançamentos e não pode ser excluída");
     }
+    if (isForeignKeyViolation(error, "budgets_category_id_categories_id_fk")) {
+      throw new CategoryError("Esta categoria tem orçamentos e não pode ser excluída");
+    }
     throw error;
   });
 }
