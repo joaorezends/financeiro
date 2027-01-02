@@ -1,14 +1,17 @@
 ---
 paths:
   - "src/lib/db.ts"
-  - "src/**/*.{sql,server.ts}"
-  - "src/app/**/{route,actions}.ts"
+  - "src/db/**"
+  - "drizzle/**"
+  - "drizzle.config.ts"
 ---
 
 # Banco de dados
 
-- Acesse o PostgreSQL por `getDb()` de `src/lib/db.ts`, apenas no servidor.
-- Sempre consultas parametrizadas (`$1`, `$2`); nunca interpole valores no SQL.
-- Dinheiro nunca é `float`: use `numeric` no banco. O `pg` devolve `numeric` como string; não converta para `number` para fazer contas.
-- Ainda não há ORM nem ferramenta de migração. Não escolha por conta própria: decida com o usuário na primeira mudança que criar tabelas e atualize esta rule.
+- Acesso ao PostgreSQL somente pelo Drizzle e somente no servidor. SQL manual, quando necessário, pelo template `sql` do Drizzle, que parametriza os valores.
+- Toda alteração de estrutura é uma migration versionada: edite `src/db/schema.ts` e rode `npm run db:generate -- --name <descricao>`. Nunca use `drizzle-kit push` nem altere o banco à mão.
+- Migration já aplicada não é editada: crie outra.
+- Dinheiro nunca é `float`: use `numeric`. Ele chega como string; não converta para `number` para fazer contas.
 - Variável de ambiente nova entra também em `.env.example`, sem valor real.
+- O PostgreSQL fica na nuvem: `sslmode=verify-full` pela internet; na rede interna do Render, `uselibpqcompat=true&sslmode=require`. Testes automatizados usam PGlite, nunca `DATABASE_URL`.
+- Antes de aplicar migration ou gravar dados no banco da nuvem, confirme com o usuário qual é o banco de destino.
