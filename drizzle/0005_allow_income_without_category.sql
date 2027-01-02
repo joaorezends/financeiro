@@ -1,0 +1,2 @@
+ALTER TABLE "transactions" ALTER COLUMN "category_id" DROP NOT NULL;--> statement-breakpoint
+ALTER TABLE "transactions" ADD CONSTRAINT "transactions_category_by_type" CHECK (("transactions"."type" = 'expense') = ("transactions"."category_id" is not null));

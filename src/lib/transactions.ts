@@ -1,36 +1,46 @@
 import "server-only";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
-import { transactions, transactionType } from "@/db/schema";
+import { transactions } from "@/db/schema";
 import type { Db } from "@/lib/db";
 import { isForeignKeyViolation } from "@/lib/db-error";
 import { describeAmountError, parseAmount } from "@/lib/money";
 
-/** Entrada do formulário; `amount` chega como foi digitado. */
-export const transactionSchema = z
-  .object({
-    id: z.uuid(),
-    amount: z.string("Informe o valor").superRefine((text, context) => {
-      const message = describeAmountError(text);
-      if (message) context.addIssue({ code: "custom", message });
+/** Campos do formulário; `amount` chega como foi digitado. */
+const fields = {
+  id: z.uuid(),
+  amount: z.string("Informe o valor").superRefine((text, context) => {
+    const message = describeAmountError(text);
+    if (message) context.addIssue({ code: "custom", message });
+  }),
+  occurredOn: z.iso
+    .date("Informe uma data válida")
+    .refine((date) => date >= "1900-01-01" && date <= "2100-12-31", {
+      error: "A data deve estar entre 1900 e 2100",
     }),
-    occurredOn: z.iso
-      .date("Informe uma data válida")
-      .refine((date) => date >= "1900-01-01" && date <= "2100-12-31", {
-        error: "A data deve estar entre 1900 e 2100",
-      }),
-    categoryId: z.uuid("Escolha a categoria"),
-    description: z
-      .string()
-      .trim()
-      .max(200, "A descrição deve ter no máximo 200 caracteres")
-      .optional(),
-  })
-  .transform(({ amount, description, ...rest }) => ({
-    ...rest,
-    amount: parseAmount(amount)!,
-    description: description || null,
-  }));
+  description: z
+    .string()
+    .trim()
+    .max(200, "A descrição deve ter no máximo 200 caracteres")
+    .optional(),
+};
+
+const normalize = <T extends { amount: string; description?: string }>(input: T) => ({
+  ...input,
+  amount: parseAmount(input.amount)!,
+  description: input.description || null,
+});
+
+// O tipo vem do esquema, nunca do navegador.
+export const expenseSchema = z
+  .object({ ...fields, categoryId: z.uuid("Escolha a categoria") })
+  .transform((input) => ({ ...normalize(input), type: "expense" as const }));
+
+export const incomeSchema = z
+  .object(fields)
+  .transform((input) => ({ ...normalize(input), type: "income" as const, categoryId: null }));
+
+export type NewTransaction = z.output<typeof expenseSchema> | z.output<typeof incomeSchema>;
 
 /** Regra de negócio violada; a mensagem pode ser mostrada ao usuário. */
 export class TransactionError extends Error {
@@ -46,7 +56,7 @@ export class TransactionError extends Error {
 export async function registerTransaction(
   db: Db,
   userId: string,
-  input: z.output<typeof transactionSchema> & { type: (typeof transactionType.enumValues)[number] },
+  input: NewTransaction,
 ): Promise<void> {
   const values = { ...input, userId };
   let inserted: { id: string }[];

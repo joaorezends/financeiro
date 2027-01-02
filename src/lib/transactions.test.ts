@@ -1,9 +1,11 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { PGlite } from "@electric-sql/pglite";
 import { eq, sql } from "drizzle-orm";
 import { beforeAll, expect, test } from "vitest";
 import { categories, transactions, users } from "@/db/schema";
 import { createTestDb } from "@/test/db";
 import { deleteCategory, listCategories, saveCategory } from "./categories";
-import { registerTransaction, transactionSchema } from "./transactions";
+import { expenseSchema, registerTransaction } from "./transactions";
 
 let db: Awaited<ReturnType<typeof createTestDb>>;
 let ana: string;
@@ -30,7 +32,7 @@ const form = (changes: object = {}) => ({
   ...changes,
 });
 const register = async (input: object, userId = ana) =>
-  registerTransaction(db, userId, { ...transactionSchema.parse(input), type: "expense" });
+  registerTransaction(db, userId, expenseSchema.parse(input));
 const find = (id: string) => db.select().from(transactions).where(eq(transactions.id, id));
 
 test("grava o valor exato com duas casas, com data passada ou futura", async () => {
@@ -68,7 +70,7 @@ test.each([
   ["categoryId", undefined],
   ["description", "a".repeat(201)],
 ])("recusa %s = %j", (field, value) => {
-  const result = transactionSchema.safeParse(form({ [field]: value }));
+  const result = expenseSchema.safeParse(form({ [field]: value }));
   expect(result.error?.issues.map((issue) => issue.path[0])).toContain(field);
 });
 
@@ -117,6 +119,8 @@ test("o banco recusa valores fora das regras", async () => {
     { amount: "10000000000" },
     { occurredOn: "2101-01-01" },
     { description: "" },
+    { categoryId: null },
+    { type: "income" as const },
     { description: "a".repeat(201) },
   ]) {
     const values = { ...valid, ...invalid, id: crypto.randomUUID() };
@@ -129,4 +133,26 @@ test("categoria com lançamentos pode ser renomeada, mas não excluída", async 
   await expect(deleteCategory(db, categoryId)).rejects.toThrow("tem lançamentos");
   await saveCategory(db, { id: categoryId, name: "Restaurantes", parentId: null });
   expect(await db.select().from(categories)).toMatchObject([{ name: "Restaurantes" }]);
+});
+
+test("a migration de ganhos preserva os gastos existentes e a imutabilidade", async () => {
+  const pg = new PGlite();
+  const files = readdirSync("./drizzle").filter((name) => name.endsWith(".sql")).sort();
+  const run = (names: string[]) =>
+    names.reduce(
+      (previous, name) =>
+        previous.then(() => pg.exec(readFileSync(`./drizzle/${name}`, "utf8")).then(() => undefined)),
+      Promise.resolve<void>(undefined),
+    );
+  await run(files.filter((name) => name < "0005"));
+  await pg.exec(`
+    with u as (insert into users (email, password_hash) values ('a@exemplo.com', 'x') returning id),
+         c as (insert into categories (name) values ('Casa') returning id)
+    insert into transactions (id, user_id, category_id, type, amount, occurred_on)
+    select gen_random_uuid(), u.id, c.id, 'expense', 3.50, '2026-01-01' from u, c`);
+  const read = async () => (await pg.query("select * from transactions")).rows;
+  const before = await read();
+  await run(files.filter((name) => name >= "0005"));
+  expect(await read()).toEqual(before);
+  await expect(pg.exec("delete from transactions")).rejects.toThrow("imutáveis");
 });

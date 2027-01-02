@@ -100,9 +100,8 @@ export const transactions = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "restrict" }),
-    categoryId: uuid("category_id")
-      .notNull()
-      .references(() => categories.id, { onDelete: "restrict" }),
+    // Obrigatória em despesas e ausente em receitas.
+    categoryId: uuid("category_id").references(() => categories.id, { onDelete: "restrict" }),
     type: transactionType("type").notNull(),
     amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
     occurredOn: date("occurred_on", { mode: "string" }).notNull(),
@@ -110,6 +109,10 @@ export const transactions = pgTable(
     createdAt: timestamptz("created_at").notNull().defaultNow(),
   },
   (t) => [
+    check(
+      "transactions_category_by_type",
+      sql`(${t.type} = 'expense') = (${t.categoryId} is not null)`,
+    ),
     check("transactions_amount_valid", sql`${t.amount} > 0`),
     check("transactions_occurred_on_valid", sql`${t.occurredOn} between '1900-01-01' and '2100-12-31'`),
     check(

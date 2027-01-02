@@ -36,6 +36,13 @@
       "when": 1798853954555,
       "tag": "0004_make_transactions_immutable",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798872757763,
+      "tag": "0005_allow_income_without_category",
+      "breakpoints": true
     }
   ]
 }

@@ -7,13 +7,18 @@ import { useEffect, useState, useTransition } from "react";
 import { describeActionError } from "@/lib/action-error";
 import type { Category } from "@/lib/categories";
 import { describeAmountError, formatAmount, parseAmount } from "@/lib/money";
-import { type ExpenseResult, registerExpenseAction } from "./actions";
+import { registerExpenseAction, registerIncomeAction, type TransactionResult } from "./actions";
 
 dayjs.locale("pt-br");
 
 const DATE_FORMAT = "DD/MM/YYYY";
 
-type Values = { amount: string; occurredOn: Dayjs; categoryId: string; description?: string };
+type Values = { amount: string; occurredOn: Dayjs; categoryId?: string; description?: string };
+
+const KINDS = {
+  expense: { noun: "gasto", submit: "Lançar gasto", done: "Gasto lançado", action: registerExpenseAction },
+  income: { noun: "ganho", submit: "Lançar ganho", done: "Ganho lançado", action: registerIncomeAction },
+};
 
 /** Cada categoria principal seguida das suas: "Lazer", "Lazer / Restaurante". */
 function toOptions(categories: Category[]) {
@@ -27,7 +32,15 @@ function toOptions(categories: Category[]) {
     ]);
 }
 
-export function ExpenseForm({ categories }: { categories: Category[] }) {
+/** Sem `categories`, o campo de categoria não aparece. */
+export function TransactionForm({
+  kind,
+  categories,
+}: {
+  kind: keyof typeof KINDS;
+  categories?: Category[];
+}) {
+  const texts = KINDS[kind];
   const [form] = Form.useForm<Values>();
   // Identifica o lançamento; só muda após o sucesso, para o reenvio não duplicar.
   const [id, setId] = useState(() => crypto.randomUUID());
@@ -35,7 +48,7 @@ export function ExpenseForm({ categories }: { categories: Category[] }) {
   const [error, setError] = useState<string>();
   const [success, setSuccess] = useState<string>();
   const [pending, startTransition] = useTransition();
-  const options = toOptions(categories);
+  const options = categories && toOptions(categories);
 
   // O dia é o do navegador; o servidor pode estar em outro fuso.
   useEffect(() => form.setFieldValue("occurredOn", dayjs()), [form]);
@@ -43,7 +56,7 @@ export function ExpenseForm({ categories }: { categories: Category[] }) {
   const summary = reviewing && {
     amount: formatAmount(parseAmount(reviewing.amount)!),
     occurredOn: reviewing.occurredOn.format(DATE_FORMAT),
-    category: options.find((option) => option.value === reviewing.categoryId)?.label,
+    category: options?.find((option) => option.value === reviewing.categoryId)?.label,
     description: reviewing.description?.trim(),
   };
 
@@ -57,9 +70,9 @@ export function ExpenseForm({ categories }: { categories: Category[] }) {
     if (!reviewing || !summary) return;
     setError(undefined);
     startTransition(async () => {
-      let result: ExpenseResult;
+      let result: TransactionResult;
       try {
-        result = await registerExpenseAction({
+        result = await texts.action({
           ...reviewing,
           id,
           occurredOn: reviewing.occurredOn.format("YYYY-MM-DD"),
@@ -80,14 +93,15 @@ export function ExpenseForm({ categories }: { categories: Category[] }) {
       if (result.fieldErrors) {
         const { amount, occurredOn, categoryId, description } = result.fieldErrors;
         form.setFields([
-          { name: "amount", errors: amount ?? [] },
-          { name: "occurredOn", errors: occurredOn ?? [] },
-          { name: "categoryId", errors: categoryId ?? [] },
-          { name: "description", errors: description ?? [] },
+          { name: "amount", errors: amount ? [amount] : [] },
+          { name: "occurredOn", errors: occurredOn ? [occurredOn] : [] },
+          { name: "categoryId", errors: categoryId ? [categoryId] : [] },
+          { name: "description", errors: description ? [description] : [] },
         ]);
         return;
       }
-      setSuccess(`${summary.amount} em ${summary.occurredOn}, na categoria ${summary.category}.`);
+      const category = summary.category ? `, na categoria ${summary.category}` : "";
+      setSuccess(`${summary.amount} em ${summary.occurredOn}${category}.`);
       setId(crypto.randomUUID());
       form.resetFields();
       form.setFieldValue("occurredOn", dayjs());
@@ -97,7 +111,7 @@ export function ExpenseForm({ categories }: { categories: Category[] }) {
   return (
     <>
       {success && (
-        <Alert type="success" showIcon title="Gasto lançado" description={success} className="mb-4" />
+        <Alert type="success" showIcon title={texts.done} description={success} className="mb-4" />
       )}
       <Form form={form} layout="vertical" requiredMark={false} onFinish={review}>
         <Form.Item
@@ -127,13 +141,15 @@ export function ExpenseForm({ categories }: { categories: Category[] }) {
             className="w-full"
           />
         </Form.Item>
-        <Form.Item
-          name="categoryId"
-          label="Categoria"
-          rules={[{ required: true, message: "Escolha a categoria" }]}
-        >
-          <Select showSearch={{ optionFilterProp: "label" }} placeholder="Escolha" options={options} />
-        </Form.Item>
+        {options && (
+          <Form.Item
+            name="categoryId"
+            label="Categoria"
+            rules={[{ required: true, message: "Escolha a categoria" }]}
+          >
+            <Select showSearch={{ optionFilterProp: "label" }} placeholder="Escolha" options={options} />
+          </Form.Item>
+        )}
         <Form.Item name="description" label="Descrição (opcional)">
           <Input maxLength={200} autoComplete="off" />
         </Form.Item>
@@ -143,8 +159,8 @@ export function ExpenseForm({ categories }: { categories: Category[] }) {
       </Form>
       <Modal
         open={Boolean(reviewing)}
-        title="Confirmar lançamento"
-        okText="Lançar gasto"
+        title={`Confirmar ${texts.noun}`}
+        okText={texts.submit}
         cancelText="Voltar"
         confirmLoading={pending}
         cancelButtonProps={{ disabled: pending }}
@@ -160,11 +176,15 @@ export function ExpenseForm({ categories }: { categories: Category[] }) {
           items={[
             { key: "amount", label: "Valor", children: summary?.amount },
             { key: "occurredOn", label: "Data", children: summary?.occurredOn },
-            { key: "category", label: "Categoria", children: summary?.category },
+            ...(options
+              ? [{ key: "category", label: "Categoria", children: summary?.category }]
+              : []),
             { key: "description", label: "Descrição", children: summary?.description || "Sem descrição" },
           ]}
         />
-        <p className="mt-4">Confira os dados: depois de lançado, o gasto não pode ser alterado nem excluído.</p>
+        <p className="mt-4">
+          Confira os dados: depois de lançado, o {texts.noun} não pode ser alterado nem excluído.
+        </p>
       </Modal>
     </>
   );

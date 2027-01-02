@@ -21,6 +21,9 @@ export default async function Home() {
         <Link href="/gastos/novo" className="mt-4 block">
           Lançar gasto
         </Link>
+        <Link href="/ganhos/novo" className="mt-2 block">
+          Lançar ganho
+        </Link>
         {admin && (
           <Link href="/categorias" className="mt-2 block">
             Categorias de gastos
