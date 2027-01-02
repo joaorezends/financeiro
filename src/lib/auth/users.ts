@@ -1,7 +1,7 @@
 import "server-only";
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
-import { sessions, users } from "@/db/schema";
+import { sessions, userRole, users } from "@/db/schema";
 import type { Db } from "@/lib/db";
 import { hashPassword, verifyPassword } from "./password";
 
@@ -45,6 +45,22 @@ export async function resetPassword(db: Db, rawEmail: string, rawPassword: strin
       .set({ revokedAt: sql`coalesce(${sessions.revokedAt}, now())` })
       .where(eq(sessions.userId, user.id));
   });
+}
+
+export const roleSchema = z.enum(userRole.enumValues, {
+  error: `Papel inválido. Use ${userRole.enumValues.join(" ou ")}`,
+});
+
+export async function setRole(db: Db, rawEmail: string, rawRole: string) {
+  const email = emailSchema.parse(rawEmail);
+  const role = roleSchema.parse(rawRole.trim().toLowerCase());
+  const [user] = await db
+    .update(users)
+    .set({ role, updatedAt: sql`now()` })
+    .where(eq(users.email, email))
+    .returning({ email: users.email, role: users.role });
+  if (!user) throw new Error(`Não existe usuário com o email ${email}`);
+  return user;
 }
 
 let dummyHash: Promise<string> | undefined;

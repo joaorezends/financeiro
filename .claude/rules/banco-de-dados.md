@@ -15,3 +15,4 @@ paths:
 - Variável de ambiente nova entra também em `.env.example`, sem valor real.
 - O PostgreSQL fica na nuvem: `sslmode=verify-full` pela internet; na rede interna do Render, `uselibpqcompat=true&sslmode=require`. Testes automatizados usam PGlite, nunca `DATABASE_URL`.
 - Antes de aplicar migration ou gravar dados no banco da nuvem, confirme com o usuário qual é o banco de destino.
+- O `.env.local` pode apontar para produção. Ao testar com servidor, migration ou scripts, defina `DATABASE_URL` no comando com um banco temporário; ela prevalece sobre o arquivo.

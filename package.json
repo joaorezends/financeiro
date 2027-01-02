@@ -13,7 +13,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "user:create": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/create-user.ts",
-    "user:reset-password": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/reset-password.ts"
+    "user:reset-password": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/reset-password.ts",
+    "user:set-role": "tsx --conditions=react-server --env-file-if-exists=.env.local scripts/set-role.ts"
   },
   "dependencies": {
     "@ant-design/icons": "^6.3.4",

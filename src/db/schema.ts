@@ -1,7 +1,19 @@
 import { sql } from "drizzle-orm";
-import { check, index, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import {
+  type AnyPgColumn,
+  check,
+  index,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
 
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true });
+
+export const userRole = pgEnum("user_role", ["user", "admin"]);
 
 export const users = pgTable(
   "users",
@@ -9,6 +21,7 @@ export const users = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     email: text("email").notNull().unique(),
     passwordHash: text("password_hash").notNull(),
+    role: userRole("role").notNull().default("user"),
     createdAt: timestamptz("created_at").notNull().defaultNow(),
     updatedAt: timestamptz("updated_at").notNull().defaultNow(),
   },
@@ -42,4 +55,31 @@ export const refreshTokens = pgTable(
     usedAt: timestamptz("used_at"),
   },
   (t) => [index("refresh_tokens_session_id_idx").on(t.sessionId)],
+);
+
+// NULL não conta como repetido em índice único; este valor representa "sem pai".
+const NO_PARENT = sql.raw("'00000000-0000-0000-0000-000000000000'::uuid");
+
+export const categories = pgTable(
+  "categories",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    parentId: uuid("parent_id").references((): AnyPgColumn => categories.id, {
+      onDelete: "restrict",
+    }),
+    createdAt: timestamptz("created_at").notNull().defaultNow(),
+    updatedAt: timestamptz("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    check(
+      "categories_name_valid",
+      sql`${t.name} = btrim(${t.name}) and char_length(${t.name}) between 1 and 60`,
+    ),
+    check("categories_not_own_parent", sql`${t.parentId} <> ${t.id}`),
+    uniqueIndex("categories_parent_name_unique").on(
+      sql`coalesce(${t.parentId}, ${NO_PARENT})`,
+      sql`lower(${t.name})`,
+    ),
+  ],
 );

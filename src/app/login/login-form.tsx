@@ -1,9 +1,8 @@
 "use client";
 
 import { Alert, Button, Form, Input } from "antd";
-import { unstable_rethrow } from "next/navigation";
 import { useState, useTransition } from "react";
-import { TOO_MANY_REQUESTS } from "@/lib/messages";
+import { describeActionError } from "@/lib/action-error";
 import { login, type LoginResult } from "./actions";
 
 type Values = { email: string; password: string };
@@ -20,9 +19,7 @@ export function LoginForm() {
       try {
         result = await login(values);
       } catch (error) {
-        unstable_rethrow(error);
-        const limited = error instanceof Error && error.message === TOO_MANY_REQUESTS;
-        result = { message: limited ? TOO_MANY_REQUESTS : "Não foi possível entrar. Tente novamente." };
+        result = { message: describeActionError(error, "Não foi possível entrar. Tente novamente.") };
       }
       setMessage(result?.message);
       form.setFields([

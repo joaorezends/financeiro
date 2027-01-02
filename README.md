@@ -14,7 +14,9 @@ npm run user:create          # cria o primeiro usuário
 npm run dev
 ```
 
-Não há tela de cadastro nem de recuperação de senha. Para trocar uma senha, use `npm run user:reset-password`; isso encerra todas as sessões do usuário. Os dois comandos mostram o banco de destino antes de pedir os dados.
+Não há tela de cadastro nem de recuperação de senha. Para trocar uma senha, use `npm run user:reset-password`; isso encerra todas as sessões do usuário. Todo usuário começa como comum. Para torná-lo administrador, o que libera o cadastro de categorias, use `npm run user:set-role` e informe `admin`; com `user`, ele volta a ser comum.
+
+Os três comandos mostram o banco de destino antes de pedir os dados.
 
 Antes de concluir uma mudança: `npm run check`. Os testes usam um banco em memória e não acessam `DATABASE_URL`.
 
