@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Registra os lançamentos do extrato de cada usuário como um histórico confiável, em que um lançamento gravado permanece exatamente como foi feito.
+Registra os lançamentos do extrato, compartilhado entre os usuários, como um histórico confiável, em que um lançamento gravado permanece exatamente como foi feito.
 
 ## Requirements
 

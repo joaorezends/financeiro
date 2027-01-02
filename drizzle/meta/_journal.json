@@ -43,6 +43,13 @@
       "when": 1798872757763,
       "tag": "0005_allow_income_without_category",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798874314766,
+      "tag": "0006_index_transactions_by_date",
+      "breakpoints": true
     }
   ]
 }

@@ -1,17 +1,14 @@
 "use client";
 
 import { Alert, Button, DatePicker, Descriptions, Form, Input, Modal, Select } from "antd";
-import dayjs, { type Dayjs } from "dayjs";
-import "dayjs/locale/pt-br";
+import type { Dayjs } from "dayjs";
 import { useEffect, useState, useTransition } from "react";
 import { describeActionError } from "@/lib/action-error";
 import type { Category } from "@/lib/categories";
+import { toCategoryOptions } from "@/lib/category-options";
+import { DATE_FORMAT, dayjs, MAX_DATE, MIN_DATE } from "@/lib/dayjs";
 import { describeAmountError, formatAmount, parseAmount } from "@/lib/money";
 import { registerExpenseAction, registerIncomeAction, type TransactionResult } from "./actions";
-
-dayjs.locale("pt-br");
-
-const DATE_FORMAT = "DD/MM/YYYY";
 
 type Values = { amount: string; occurredOn: Dayjs; categoryId?: string; description?: string };
 
@@ -19,18 +16,6 @@ const KINDS = {
   expense: { noun: "gasto", submit: "Lançar gasto", done: "Gasto lançado", action: registerExpenseAction },
   income: { noun: "ganho", submit: "Lançar ganho", done: "Ganho lançado", action: registerIncomeAction },
 };
-
-/** Cada categoria principal seguida das suas: "Lazer", "Lazer / Restaurante". */
-function toOptions(categories: Category[]) {
-  return categories
-    .filter((category) => !category.parentId)
-    .flatMap((parent) => [
-      { value: parent.id, label: parent.name },
-      ...categories
-        .filter((child) => child.parentId === parent.id)
-        .map((child) => ({ value: child.id, label: `${parent.name} / ${child.name}` })),
-    ]);
-}
 
 /** Sem `categories`, o campo de categoria não aparece. */
 export function TransactionForm({
@@ -48,7 +33,7 @@ export function TransactionForm({
   const [error, setError] = useState<string>();
   const [success, setSuccess] = useState<string>();
   const [pending, startTransition] = useTransition();
-  const options = categories && toOptions(categories);
+  const options = categories && toCategoryOptions(categories);
 
   // O dia é o do navegador; o servidor pode estar em outro fuso.
   useEffect(() => form.setFieldValue("occurredOn", dayjs()), [form]);
@@ -136,8 +121,8 @@ export function TransactionForm({
         >
           <DatePicker
             format={DATE_FORMAT}
-            minDate={dayjs("1900-01-01")}
-            maxDate={dayjs("2100-12-31")}
+            minDate={MIN_DATE}
+            maxDate={MAX_DATE}
             className="w-full"
           />
         </Form.Item>

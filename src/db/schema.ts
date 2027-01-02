@@ -97,6 +97,7 @@ export const transactions = pgTable(
   {
     // Gerado pelo formulário: evita duplicar o lançamento em um reenvio.
     id: uuid("id").primaryKey(),
+    // Registro de quem lançou; não restringe quem pode ver.
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "restrict" }),
@@ -120,6 +121,6 @@ export const transactions = pgTable(
       sql`${t.description} = btrim(${t.description}) and char_length(${t.description}) between 1 and 200`,
     ),
     index("transactions_category_id_idx").on(t.categoryId),
-    index("transactions_user_id_occurred_on_idx").on(t.userId, t.occurredOn),
+    index("transactions_occurred_on_idx").on(t.occurredOn),
   ],
 );

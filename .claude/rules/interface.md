@@ -11,4 +11,6 @@ paths:
 - `message`, `notification` e `modal` vêm de `App.useApp()`; as versões estáticas ignoram tema e idioma.
 - Componentes são Server Components por padrão. Subcomponentes com ponto (`Form.Item`, `Typography.Title`) e props de função exigem `"use client"`; mantenha esse limite no menor componente possível.
 - Textos da interface em pt-BR.
-- Valor em dinheiro é digitado em texto no formato brasileiro (`1.234,56`) e exibido com `formatAmount()` de `src/lib/money.ts`. Datas aparecem como `DD/MM/AAAA`.
+- Valor em dinheiro é digitado em texto no formato brasileiro (`1.234,56`) e exibido com `formatAmount()` de `src/lib/money.ts`. Datas aparecem como `DD/MM/AAAA`; use o `dayjs` já configurado de `src/lib/dayjs.ts`.
+- Filtro, período e página de consulta ficam no endereço e são lidos no servidor, como em `src/app/extrato/`. Parâmetro inválido é ignorado com aviso.
+- "Hoje" calculado no servidor usa `todayInBrazil()` de `src/lib/statement.ts`, pois o servidor roda em UTC.

@@ -18,7 +18,10 @@ export default async function Home() {
         }
       >
         <p>Você está conectado.</p>
-        <Link href="/gastos/novo" className="mt-4 block">
+        <Link href="/extrato" className="mt-4 block">
+          Extrato
+        </Link>
+        <Link href="/gastos/novo" className="mt-2 block">
           Lançar gasto
         </Link>
         <Link href="/ganhos/novo" className="mt-2 block">

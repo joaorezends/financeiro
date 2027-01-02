@@ -6,6 +6,13 @@ import type { Db } from "@/lib/db";
 import { isForeignKeyViolation } from "@/lib/db-error";
 import { describeAmountError, parseAmount } from "@/lib/money";
 
+/** Dia no formato AAAA-MM-DD. */
+export const dateSchema = z.iso
+  .date("Informe uma data válida")
+  .refine((date) => date >= "1900-01-01" && date <= "2100-12-31", {
+    error: "A data deve estar entre 1900 e 2100",
+  });
+
 /** Campos do formulário; `amount` chega como foi digitado. */
 const fields = {
   id: z.uuid(),
@@ -13,11 +20,7 @@ const fields = {
     const message = describeAmountError(text);
     if (message) context.addIssue({ code: "custom", message });
   }),
-  occurredOn: z.iso
-    .date("Informe uma data válida")
-    .refine((date) => date >= "1900-01-01" && date <= "2100-12-31", {
-      error: "A data deve estar entre 1900 e 2100",
-    }),
+  occurredOn: dateSchema,
   description: z
     .string()
     .trim()
