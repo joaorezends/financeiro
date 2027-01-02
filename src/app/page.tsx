@@ -18,8 +18,11 @@ export default async function Home() {
         }
       >
         <p>Você está conectado.</p>
+        <Link href="/gastos/novo" className="mt-4 block">
+          Lançar gasto
+        </Link>
         {admin && (
-          <Link href="/categorias" className="mt-4 inline-block">
+          <Link href="/categorias" className="mt-2 block">
             Categorias de gastos
           </Link>
         )}

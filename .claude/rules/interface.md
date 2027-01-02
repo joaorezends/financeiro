@@ -11,3 +11,4 @@ paths:
 - `message`, `notification` e `modal` vêm de `App.useApp()`; as versões estáticas ignoram tema e idioma.
 - Componentes são Server Components por padrão. Subcomponentes com ponto (`Form.Item`, `Typography.Title`) e props de função exigem `"use client"`; mantenha esse limite no menor componente possível.
 - Textos da interface em pt-BR.
+- Valor em dinheiro é digitado em texto no formato brasileiro (`1.234,56`) e exibido com `formatAmount()` de `src/lib/money.ts`. Datas aparecem como `DD/MM/AAAA`.

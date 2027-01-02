@@ -2,7 +2,9 @@ import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
   check,
+  date,
   index,
+  numeric,
   pgEnum,
   pgTable,
   text,
@@ -81,5 +83,40 @@ export const categories = pgTable(
       sql`coalesce(${t.parentId}, ${NO_PARENT})`,
       sql`lower(${t.name})`,
     ),
+  ],
+);
+
+export const transactionType = pgEnum("transaction_type", ["expense", "income"]);
+
+/**
+ * Lançamentos do extrato. O valor é sempre positivo; `type` diz se sai ou entra.
+ * Imutável: triggers recusam UPDATE, DELETE e TRUNCATE (ver migrations).
+ */
+export const transactions = pgTable(
+  "transactions",
+  {
+    // Gerado pelo formulário: evita duplicar o lançamento em um reenvio.
+    id: uuid("id").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    categoryId: uuid("category_id")
+      .notNull()
+      .references(() => categories.id, { onDelete: "restrict" }),
+    type: transactionType("type").notNull(),
+    amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
+    occurredOn: date("occurred_on", { mode: "string" }).notNull(),
+    description: text("description"),
+    createdAt: timestamptz("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    check("transactions_amount_valid", sql`${t.amount} > 0`),
+    check("transactions_occurred_on_valid", sql`${t.occurredOn} between '1900-01-01' and '2100-12-31'`),
+    check(
+      "transactions_description_valid",
+      sql`${t.description} = btrim(${t.description}) and char_length(${t.description}) between 1 and 200`,
+    ),
+    index("transactions_category_id_idx").on(t.categoryId),
+    index("transactions_user_id_occurred_on_idx").on(t.userId, t.occurredOn),
   ],
 );

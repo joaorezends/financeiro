@@ -3,6 +3,7 @@ import { and, eq, isNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { categories } from "@/db/schema";
 import type { Db } from "@/lib/db";
+import { isForeignKeyViolation } from "@/lib/db-error";
 
 export type Category = { id: string; name: string; parentId: string | null };
 
@@ -112,5 +113,10 @@ export async function deleteCategory(db: Db, id: string): Promise<void> {
       throw new CategoryError("Mova ou exclua as subcategorias antes de excluir esta categoria");
     }
     await tx.delete(categories).where(eq(categories.id, id));
+  }).catch((error) => {
+    if (isForeignKeyViolation(error, "transactions_category_id_categories_id_fk")) {
+      throw new CategoryError("Esta categoria tem lançamentos e não pode ser excluída");
+    }
+    throw error;
   });
 }
